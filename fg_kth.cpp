@@ -29,30 +29,40 @@ vector<long> fg_kth(const vector<long>& to, long K) {
         } while (v != cur);
         long L = cyc.size();
 
-        // 3. 閉路上の各頂点を根として、逆辺 DFS で木の部分を一括計算
+        // 3. 閉路上の各頂点を根として、非再帰 DFS で木の部分を一括計算
         for (long u : cyc) state[u] = 2;
 
         vector<long> stk;
-        auto dfs = [&](auto& self, long u, long p) -> void {
-            state[u] = 2;
-            stk.push_back(u);
-            long d = (long)stk.size() - 1; // 閉路の入り口までの距離
-
-            if (K <= d) {
-                goal[u] = stk[d - K];
-            } else {
-                // (p + (K - d)) のオーバーフローを防ぐため先に % L を取る
-                goal[u] = cyc[(p + (K - d) % L) % L];
-            }
-
-            for (long nxt : rev[u]) {
-                if (state[nxt] != 2) self(self, nxt, p);
-            }
-            stk.pop_back();
-        };
+        vector<pair<long, long>> dfs_stk; // {現在の頂点 u, 次に調べる rev[u] の添字}
 
         for (long p = 0; p < L; p++) {
-            dfs(dfs, cyc[p], p);
+            long root = cyc[p];
+            stk.push_back(root);
+            dfs_stk.push_back({root, 0});
+
+            while (!dfs_stk.empty()) {
+                auto& [u, idx] = dfs_stk.back();
+                if (idx == 0) {
+                    long d = (long)stk.size() - 1;
+                    if (K <= d) {
+                        goal[u] = stk[d - K];
+                    } else {
+                        goal[u] = cyc[(p + (K - d) % L) % L];
+                    }
+                }
+
+                if (idx < (long)rev[u].size()) {
+                    long nxt = rev[u][idx++];
+                    if (state[nxt] != 2) {
+                        state[nxt] = 2;
+                        stk.push_back(nxt);
+                        dfs_stk.push_back({nxt, 0});
+                    }
+                } else {
+                    dfs_stk.pop_back();
+                    stk.pop_back();
+                }
+            }
         }
     }
 
